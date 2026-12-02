@@ -1,5 +1,7 @@
 Revision history for fields-guarded
 
+1.000002    2026-12-02
+
 1.000001    2026-12-02
   - Fix the validation subroutine in Tie::GuardedFields synopsis
   - Fix encoding issue in metadata
