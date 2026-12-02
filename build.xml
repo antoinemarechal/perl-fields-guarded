@@ -1,0 +1,170 @@
+<project name="fields-guarded" default="">
+
+	<property name="bin_dir" location="bin"/>
+	<property name="setup_dir" location=".setup"/>
+	<property name="src_dir" location="src"/>
+	<property name="test_dir" location="test"/>
+
+	<condition property="perl_util_extension" value="">
+		<os family="unix"/>
+	</condition>
+
+	<condition property="perl_util_extension" value=".bat">
+		<os family="windows"/>
+	</condition>
+
+	<target name="build">
+		<exec executable="perl" error="build.err" failonerror="true">
+			<arg line="Makefile.PL"/>
+		</exec>
+
+		<exec executable="make" error="build.err" failonerror="true"></exec>
+
+		<exec executable="make" error="build.err" failonerror="true">
+			<arg line="dist"/>
+		</exec>
+	</target>
+
+	<target name="clean">
+		<delete file="Makefile"/>
+		<delete file="MYMETA.json"/>
+		<delete file="MYMETA.yml"/>
+		<delete file="pm_to_blib"/>
+		<delete><fileset dir="." includes="${ant.project.name}-*.tar.gz"/></delete>
+		<delete dir="blib"/>
+		<delete dir="doc"/>
+	</target>
+
+	<target name="generate-pod">
+		<mkdir dir="doc"/>
+
+		<exec executable="perl" error="build.err" failonerror="true">
+			<arg line="-e"/>
+			<arg line="
+				&quot;use Pod::Html qw(pod2html); use File::Find qw(find);
+				for my $dir ('${basedir}/bin', '${basedir}/lib') {
+					find(sub {
+						if(-f $File::Find::name &amp;&amp; $File::Find::name =~ m/\.(?:pl|pm|pod)$/) {
+							my $html_file_name = substr($File::Find::name, length('${basedir}') + 1) . '.html';
+							$html_file_name =~ s/\//-/g;
+							pod2html('--infile', $File::Find::name, '--outfile', qq(${basedir}/doc/$html_file_name), '--cachedir', '${basedir}/doc');
+						}
+					}, $dir);
+				}
+			&quot;"/>
+		</exec>
+	</target>
+
+	<target name="install">
+		<mkdir dir="${setup_dir}/bin"/>
+
+		<echo>Installing cpanm</echo>
+		<exec executable="perl" error="build.err" failonerror="true">
+			<arg line="-e"/>
+			<arg line="
+				&quot;use 5.014; use Data::Dumper qw(Dumper); use HTTP::Tiny (); use JSON::PP qw(decode_json);
+				my $cpanm_bin = '${setup_dir}/bin/cpanm';
+				if(-f $cpanm_bin) { print(qq(cpanm is already installed\n)); exit 0 }
+				my $client = HTTP::Tiny->new();
+				my $response = $client->get('https://fastapi.metacpan.org/v1/release/App-cpanminus');
+				if($response->{'success'}) {
+					my $release_information = decode_json($response->{'content'});
+					my $cpanm_url = qq(https://fastapi.metacpan.org/source/$release_information->{'author'}/$release_information->{'distribution'}-$release_information->{'version'}/bin/cpanm);
+					$response = $client->get($cpanm_url);
+					if($response->{'success'}) {
+						open(my $fh, '>:unix:encoding(utf-8)', $cpanm_bin) or die(qq(Failed to open [$cpanm_bin]: $!));
+						print({$fh} $response->{'content'}) or die(qq(Failed to print to [$cpanm_bin]: $!));
+						close($fh) or die(qq(Failed to close [$cpanm_bin]: $!));
+						print(qq(cpanm successfully installed into [${setup_dir}/bin]\n));
+					}
+					else { die(qq(Failed to download cpanm from [$cpanm_url]: ) . Dumper($response)) }
+				}
+				else { die('Failed to download cpanm release information: ' . Dumper($response)) }
+			&quot;"/>
+		</exec>
+
+		<echo>Installing App::cpm, Carton, CPAN::Uploader, Devel::Cover and Module::Starter</echo>
+		<exec executable="perl" error="build.err" failonerror="true">
+			<arg line="&quot;${setup_dir}/bin/cpanm&quot;"/>
+			<arg line="--verbose"/>
+			<arg line="--notest"/>
+			<arg line="--local-lib=&quot;${setup_dir}&quot;"/>
+			<arg line="App::cpm Carton CPAN::Uploader Devel::Cover Module::Starter"/>
+		</exec>
+
+		<echo>Installing modules</echo>
+		<exec executable="perl" error="build.err" failonerror="true">
+			<arg line="-I"/>
+			<arg line="${setup_dir}/lib/perl5"/>
+			<arg line="&quot;${setup_dir}/bin/cpm&quot;"/>
+			<arg line="install"/>
+			<arg line="--snapshot &quot;cpanfile.snapshot&quot;"/>
+			<arg line="--cpanfile &quot;cpanfile&quot;"/>
+			<arg line="--local-lib-contained &quot;${basedir}/local&quot;"/>
+		</exec>
+		<exec executable="perl" error="build.err" failonerror="true">
+			<arg line="-I"/>
+			<arg line="${setup_dir}/lib/perl5"/>
+			<arg line="&quot;${setup_dir}/bin/carton&quot;"/>
+			<arg line="install"/>
+			<arg line="--cpanfile &quot;cpanfile&quot;"/>
+			<arg line="--path &quot;${basedir}/local&quot;"/>
+		</exec>
+	</target>
+
+	<target name="release">
+		<input message="Is the version properly bumped ?" validargs="y,n" addproperty="user.input1"/>
+		<condition property="abort"><equals arg1="n" arg2="${user.input1}"/></condition>
+		<fail if="abort">Release aborted</fail>
+
+		<input message="Is the version properly updated in all scripts, modules, POD and README ?" validargs="y,n" addproperty="user.input2"/>
+		<condition property="abort"><equals arg1="n" arg2="${user.input2}"/></condition>
+		<fail if="abort">Release aborted</fail>
+
+		<input message="Is a new entry properly added to Changes ?" validargs="y,n" addproperty="user.input3"/>
+		<condition property="abort"><equals arg1="n" arg2="${user.input3}"/></condition>
+		<fail if="abort">Release aborted</fail>
+
+		<input message="Is the MANIFEST properly updated ?" validargs="y,n" addproperty="user.input4"/>
+		<condition property="abort"><equals arg1="n" arg2="${user.input4}"/></condition>
+		<fail if="abort">Release aborted</fail>
+
+		<antcall target="test"/>
+		<antcall target="build"/>
+
+		<input message="PAUSE username:" addproperty="user.pause_username"/>
+		<echo>PAUSE password:</echo>
+		<input addproperty="user.pause_password"><handler type="secure"/></input>
+
+		<apply executable="${setup_dir}/bin/cpan-upload${perl_util_extension}" error="build.err" failonerror="true">
+		  <env key="PERL5LIB" value="${setup_dir}/lib/perl5"/>
+			<arg line="--user '${user.pause_username}'"/>
+			<arg line="--password '${user.pause_password}'"/>
+		  <fileset dir="${basedir}">
+		    <patternset>
+    		  <include name="fields-guarded-*.tar.gz"/>
+    		</patternset>
+  		</fileset>
+		</apply>
+	</target>
+
+	<target name="test">
+		<delete dir="cover_db"/>
+
+		<exec executable="prove${perl_util_extension}" error="build.err" failonerror="true">
+		  <env key="PERL5LIB" value="${setup_dir}/lib/perl5"/>
+		  <env key="PERL5OPT" value="-MDevel::Cover=+ignore,^.setup\/,^t\/,^xt\/,\/prove$"/>
+		  <env key="DEVEL_COVER_OPTIONS" value="-blib,0"/>
+			<arg line="-I &quot;${basedir}/lib&quot;"/>
+			<arg line="-I &quot;${basedir}/local/lib/perl5&quot;"/>
+			<arg line="-v"/>
+			<arg line="t"/>
+		</exec>
+
+		<exec executable="perl" error="build.err" failonerror="true" append="true">
+			<arg line="-I"/>
+			<arg line="${setup_dir}/lib/perl5"/>
+			<arg line="&quot;${setup_dir}/bin/cover&quot;"/>
+		</exec>
+	</target>
+</project>
