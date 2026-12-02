@@ -5,7 +5,7 @@ use ExtUtils::MakeMaker;
 
 my %WriteMakefileArgs = (
 	NAME             => 'fields::guarded',
-	AUTHOR           => ['Antoine Maréchal <a.marechal.1994@gmail.com>'],
+	AUTHOR           => ["Antoine Mar\x{e9}chal <a.marechal.1994\@gmail.com>"],
 	VERSION_FROM     => 'lib/fields/guarded.pm',
 	ABSTRACT_FROM    => 'lib/fields/guarded.pm',
 	LICENSE          => 'artistic_2',
