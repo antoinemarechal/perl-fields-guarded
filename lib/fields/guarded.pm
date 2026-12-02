@@ -1,6 +1,6 @@
 package fields::guarded;
 
-use 5.008003;
+use 5.009000;
 
 use strict;
 use warnings;
