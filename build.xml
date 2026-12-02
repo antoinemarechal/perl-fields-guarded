@@ -129,6 +129,7 @@
 		<condition property="abort"><equals arg1="n" arg2="${user.input4}"/></condition>
 		<fail if="abort">Release aborted</fail>
 
+		<antcall target="clean"/>
 		<antcall target="test"/>
 		<antcall target="build"/>
 
