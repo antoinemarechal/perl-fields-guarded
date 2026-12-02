@@ -19,7 +19,7 @@ version 1.000001
 
     use Tie::GuardedHash;
 
-    my $access_validator = sub { die 'CLEAR is not allowed on this hash' if scalar(caller()) eq 'CLEAR' };
+    my $access_validator = sub { die 'CLEAR is not allowed on this hash' if (caller(1))[3] eq 'Tie::GuardedHash::CLEAR' };
 
     tie(%hash, 'Tie::GuardedHash', $access_validator);
     tie(%hash, 'Tie::GuardedHash', $access_validator, \%base_hash);
