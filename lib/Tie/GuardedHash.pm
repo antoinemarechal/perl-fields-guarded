@@ -66,9 +66,9 @@ L<perltie>
 sub TIEHASH {
 	my ($class, $access_validator, $base_hash) = @_;
 
-  if(!defined($base_hash)) {
-    $base_hash = {};
-  }
+	if(!defined($base_hash)) {
+		$base_hash = {};
+	}
 
 	return bless({ 'access_validator' => $access_validator, 'underlying_hash' => { %{ $base_hash } } }, $class);
 }
