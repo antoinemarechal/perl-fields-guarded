@@ -18,9 +18,9 @@
 			<arg line="Makefile.PL"/>
 		</exec>
 
-		<exec executable="make" error="build.err" failonerror="true"></exec>
+		<exec executable="make" error="build.err" failonerror="true" append="true"></exec>
 
-		<exec executable="make" error="build.err" failonerror="true">
+		<exec executable="make" error="build.err" failonerror="true" append="true">
 			<arg line="dist"/>
 		</exec>
 	</target>
@@ -84,7 +84,7 @@
 		</exec>
 
 		<echo>Installing App::cpm, Carton, CPAN::Uploader, Devel::Cover and Module::Starter</echo>
-		<exec executable="perl" error="build.err" failonerror="true">
+		<exec executable="perl" error="build.err" failonerror="true" append="true">
 			<arg line="&quot;${setup_dir}/bin/cpanm&quot;"/>
 			<arg line="--verbose"/>
 			<arg line="--notest"/>
@@ -93,7 +93,7 @@
 		</exec>
 
 		<echo>Installing modules</echo>
-		<exec executable="perl" error="build.err" failonerror="true">
+		<exec executable="perl" error="build.err" failonerror="true" append="true">
 			<arg line="-I"/>
 			<arg line="${setup_dir}/lib/perl5"/>
 			<arg line="&quot;${setup_dir}/bin/cpm&quot;"/>
@@ -102,7 +102,7 @@
 			<arg line="--cpanfile &quot;cpanfile&quot;"/>
 			<arg line="--local-lib-contained &quot;${basedir}/local&quot;"/>
 		</exec>
-		<exec executable="perl" error="build.err" failonerror="true">
+		<exec executable="perl" error="build.err" failonerror="true" append="true">
 			<arg line="-I"/>
 			<arg line="${setup_dir}/lib/perl5"/>
 			<arg line="&quot;${setup_dir}/bin/carton&quot;"/>
@@ -138,14 +138,14 @@
 		<input addproperty="user.pause_password"><handler type="secure"/></input>
 
 		<apply executable="${setup_dir}/bin/cpan-upload${perl_util_extension}" error="build.err" failonerror="true">
-		  <env key="PERL5LIB" value="${setup_dir}/lib/perl5"/>
+			<env key="PERL5LIB" value="${setup_dir}/lib/perl5"/>
 			<arg line="--user '${user.pause_username}'"/>
 			<arg line="--password '${user.pause_password}'"/>
-		  <fileset dir="${basedir}">
-		    <patternset>
-    		  <include name="fields-guarded-*.tar.gz"/>
-    		</patternset>
-  		</fileset>
+			<fileset dir="${basedir}">
+				<patternset>
+					<include name="fields-guarded-*.tar.gz"/>
+				</patternset>
+			</fileset>
 		</apply>
 	</target>
 
@@ -153,9 +153,9 @@
 		<delete dir="cover_db"/>
 
 		<exec executable="prove${perl_util_extension}" error="build.err" failonerror="true">
-		  <env key="PERL5LIB" value="${setup_dir}/lib/perl5"/>
-		  <env key="PERL5OPT" value="-MDevel::Cover=+ignore,^.setup\/,^t\/,^xt\/,\/prove$"/>
-		  <env key="DEVEL_COVER_OPTIONS" value="-blib,0"/>
+			<env key="PERL5LIB" value="${setup_dir}/lib/perl5"/>
+			<env key="PERL5OPT" value="-MDevel::Cover=+ignore,^.setup\/,^t\/,^xt\/,\/prove${perl_util_extension}$"/>
+			<env key="DEVEL_COVER_OPTIONS" value="-blib,0"/>
 			<arg line="-I &quot;${basedir}/lib&quot;"/>
 			<arg line="-I &quot;${basedir}/local/lib/perl5&quot;"/>
 			<arg line="-v"/>
