@@ -31,7 +31,7 @@ version 1.000003
         sub new {
             my ($class) = @_;
 
-            my Foo $self = fields::guarded->new($class);
+            my Foo $self = fields::guarded::new($class);
             $self->{'foo'} = 12; # Inside the package, these statements will behave as they would with fields,
             $self->{'bar'} = 1;  # meaning that the class fields will be compile-time and run-time checked
             $self->{'oof'} = 34; # That statement will thus generate a compile-time error
@@ -57,7 +57,7 @@ version 1.000003
         sub new {
             my ($class) = @_;
 
-            my Bar $self = fields::guarded->new($class);
+            my Bar $self = fields::guarded::new($class);
             $self->SUPER::new(); # initialize the base class
             $self->{'baz'} = 90;
 
