@@ -11,7 +11,7 @@ use Hash::Util qw(lock_keys);
 use Tie::GuardedHash ();
 
 our @CARP_NOT = qw(Tie::GuardedHash);
-our $VERSION = '1.000002';
+our $VERSION = '1.000003';
 
 =head1 NAME
 
@@ -19,7 +19,7 @@ fields::guarded - fields guarded against direct external access
 
 =head1 VERSION
 
-version 1.000002
+version 1.000003
 
 =head1 SYNOPSIS
 
